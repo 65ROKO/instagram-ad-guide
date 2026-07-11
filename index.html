@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Instagram広告 配置診断</title>
+  <style>
+    :root{
+      --bg:#f3f0ea; --paper:#fffdf9; --ink:#1f1f1f; --muted:#6c675f;
+      --line:#d7d0c6; --accent:#202020; --soft:#eee9e1;
+      --good:#e8efe7; --good-border:#c9d6c6; --sub:#eceaf4;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;background:var(--bg);color:var(--ink);
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",
+      "Hiragino Kaku Gothic ProN","Yu Gothic",Meiryo,sans-serif;
+      line-height:1.65;
+    }
+    .app{
+      width:min(860px,calc(100% - 24px));margin:24px auto;background:var(--paper);
+      border:1px solid var(--line);border-radius:20px;
+      box-shadow:0 14px 40px rgba(0,0,0,.07);overflow:hidden;
+    }
+    header{padding:30px 26px 22px;border-bottom:1px solid var(--line);text-align:center}
+    h1{margin:0 0 8px;font-size:clamp(26px,5vw,40px)}
+    .lead{margin:0;color:var(--muted);font-size:14px}
+    .progress-wrap{padding:18px 26px 0}
+    .progress-label{font-size:13px;color:var(--muted);margin-bottom:7px}
+    .progress{height:8px;background:#e8e3db;border-radius:999px;overflow:hidden}
+    .progress-bar{height:100%;width:0;background:var(--accent);transition:width .25s ease}
+    .content{padding:28px 26px 34px}
+    .question{display:none}
+    .question.active{display:block}
+    .question h2{margin:0 0 8px;font-size:24px}
+    .hint{color:var(--muted);font-size:14px;margin-bottom:20px}
+    .choices{display:grid;gap:12px}
+    button.choice{
+      width:100%;border:1px solid var(--line);background:white;border-radius:14px;
+      padding:16px 18px;font:inherit;text-align:left;cursor:pointer;transition:.15s ease;
+    }
+    button.choice:hover{border-color:#777169;transform:translateY(-1px)}
+    button.choice.selected{border:2px solid var(--accent);background:#f5f2ed}
+    .choice strong{display:block;margin-bottom:3px;font-size:16px}
+    .nav{display:flex;justify-content:space-between;gap:12px;margin-top:24px}
+    .nav button{border:none;border-radius:999px;padding:12px 20px;font:inherit;cursor:pointer}
+    .back{background:var(--soft);color:var(--ink)}
+    .next{margin-left:auto;background:var(--accent);color:white}
+    .next:disabled{opacity:.35;cursor:not-allowed}
+    .result{display:none}
+    .result.active{display:block}
+    .result-head{
+      background:var(--good);border:1px solid var(--good-border);
+      border-radius:18px;padding:22px;margin-bottom:18px;
+    }
+    .eyebrow{font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+    .primary{font-size:34px;font-weight:800;margin:4px 0}
+    .secondary{color:#48433e;font-size:15px}
+    .cards{display:grid;gap:14px}
+    .card{border:1px solid var(--line);border-radius:16px;padding:18px;background:#fff}
+    .card h3{margin:0 0 8px;font-size:18px}
+    .card p{margin:0}
+    .material{background:var(--sub)}
+    .card ul{margin:10px 0 0;padding-left:1.2em}
+    .summary{
+      margin-top:16px;padding:16px;border-radius:14px;
+      background:#f7f4ef;color:#4f4a44;font-size:14px;
+    }
+    .reset{
+      margin-top:22px;width:100%;border:none;border-radius:999px;
+      background:var(--accent);color:white;padding:14px 18px;font:inherit;cursor:pointer;
+    }
+    @media(max-width:640px){
+      .app{margin:0;width:100%;border-radius:0}
+      header,.content,.progress-wrap{padding-left:18px;padding-right:18px}
+      .primary{font-size:30px}
+    }
+  </style>
+</head>
+<body>
+<main class="app">
+  <header>
+    <h1>Instagram広告 配置診断</h1>
+    <p class="lead">商品・キャンペーン・イベントに合う掲載場所と必要素材を診断します。</p>
+  </header>
+
+  <div class="progress-wrap">
+    <div class="progress-label" id="progressLabel">質問 1 / 5</div>
+    <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+  </div>
+
+  <section class="content">
+    <div class="question active" data-step="0">
+      <h2>何を広告しますか？</h2>
+      <div class="hint">商品そのものか、キャンペーンやイベントかを選びます。</div>
+      <div class="choices">
+        <button class="choice" data-value="new_product"><strong>新商品・定番商品</strong>商品の魅力や特徴を伝えたい</button>
+        <button class="choice" data-value="campaign"><strong>セール・キャンペーン</strong>割引、特典、ノベルティ、期間限定企画を伝えたい</button>
+        <button class="choice" data-value="restock"><strong>再入荷・予約開始・発売告知</strong>販売開始や在庫復活を知らせたい</button>
+        <button class="choice" data-value="event"><strong>店舗イベント・展示会・フェア</strong>来店や参加を促したい</button>
+        <button class="choice" data-value="brand"><strong>ブランド・店の紹介</strong>世界観や認知を広げたい</button>
+      </div>
+      <div class="nav"><button class="next" disabled>次へ</button></div>
+    </div>
+
+    <div class="question" data-step="1">
+      <h2>誰に向けた広告ですか？</h2>
+      <div class="hint">広告を届けたい相手として、一番近いものを選んでください。</div>
+      <div class="choices">
+        <button class="choice" data-value="new"><strong>新規の人</strong>ブランドをまだ知らない人に届けたい</button>
+        <button class="choice" data-value="follower"><strong>フォロワー・既存客</strong>すでにブランドを知っている人に届けたい</button>
+        <button class="choice" data-value="visitor"><strong>サイト訪問者・未購入者</strong>商品は見たが、まだ購入していない人に届けたい</button>
+      </div>
+      <div class="nav"><button class="back">戻る</button><button class="next" disabled>次へ</button></div>
+    </div>
+
+    <div class="question" data-step="2">
+      <h2>何をしてほしいですか？</h2>
+      <div class="hint">今回の広告で最も重視する目的を選んでください。</div>
+      <div class="choices">
+        <button class="choice" data-value="awareness"><strong>まず知ってほしい</strong>ブランドや企画の存在を認知してほしい</button>
+        <button class="choice" data-value="detail"><strong>詳しく見てほしい</strong>特徴や内容を理解してほしい</button>
+        <button class="choice" data-value="action"><strong>購入・来店・申込みをしてほしい</strong>商品ページや店舗、申込先へ誘導したい</button>
+      </div>
+      <div class="nav"><button class="back">戻る</button><button class="next" disabled>次へ</button></div>
+    </div>
+
+    <div class="question" data-step="3">
+      <h2>いちばん強い訴求は何ですか？</h2>
+      <div class="hint">写真や動画の有無ではなく、広告で最初に伝えたいことを選びます。</div>
+      <div class="choices">
+        <button class="choice" data-value="style"><strong>格好よさ・世界観</strong>着用姿、雰囲気、バイクや街での見え方</button>
+        <button class="choice" data-value="detail"><strong>商品や企画の詳しい内容</strong>生地、縫製、対象商品、特典、条件など</button>
+        <button class="choice" data-value="urgency"><strong>期間・限定・今だけ</strong>締切、販売期間、数量限定などの緊急性</button>
+        <button class="choice" data-value="benefit"><strong>お得さ・参加メリット</strong>割引、プレゼント、ポイント、来店特典など</button>
+        <button class="choice" data-value="single"><strong>一枚で伝わる強い見た目</strong>商品写真やキービジュアル自体が強い</button>
+      </div>
+      <div class="nav"><button class="back">戻る</button><button class="next" disabled>次へ</button></div>
+    </div>
+
+    <div class="question" data-step="4">
+      <h2>どのくらい説明が必要ですか？</h2>
+      <div class="hint">初めて見る人が理解するまでの情報量を選んでください。</div>
+      <div class="choices">
+        <button class="choice" data-value="low"><strong>一瞬で伝わる</strong>一言や一枚で内容が分かる</button>
+        <button class="choice" data-value="medium"><strong>少し説明が必要</strong>写真と短い説明があると伝わる</button>
+        <button class="choice" data-value="high"><strong>かなり説明が必要</strong>条件や特徴を順番に見せたい</button>
+      </div>
+      <div class="nav"><button class="back">戻る</button><button class="next" disabled>診断結果を見る</button></div>
+    </div>
+
+
+    <div class="result" id="result">
+      <div class="result-head">
+        <div class="eyebrow">おすすめ配置</div>
+        <div class="primary" id="primaryResult"></div>
+        <div class="secondary" id="secondaryResult"></div>
+      </div>
+
+      <div class="cards">
+        <div class="card">
+          <h3>この配置が向いている理由</h3>
+          <p id="reasonText"></p>
+        </div>
+        <div class="card material">
+          <h3>用意したい素材</h3>
+          <div id="materialText"></div>
+        </div>
+        <div class="card">
+          <h3>広告内で伝える順番</h3>
+          <div id="messageOrder"></div>
+        </div>
+      </div>
+
+      <div class="summary" id="answerSummary"></div>
+      <button class="reset" id="resetButton">最初からやり直す</button>
+    </div>
+  </section>
+</main>
+
+<script>
+const questions=[...document.querySelectorAll(".question")];
+const result=document.getElementById("result");
+const progressBar=document.getElementById("progressBar");
+const progressLabel=document.getElementById("progressLabel");
+const answers=[null,null,null,null,null];
+let step=0;
+
+function updateProgress(){
+  progressBar.style.width=((step+1)/questions.length*100)+"%";
+  progressLabel.textContent=`質問 ${step+1} / ${questions.length}`;
+}
+function showStep(index){
+  step=index;
+  questions.forEach((q,i)=>q.classList.toggle("active",i===step));
+  result.classList.remove("active");
+  document.querySelector(".progress-wrap").style.display="block";
+  updateProgress();
+}
+questions.forEach((question,index)=>{
+  const choices=[...question.querySelectorAll(".choice")];
+  const next=question.querySelector(".next");
+  const back=question.querySelector(".back");
+  choices.forEach(choice=>{
+    choice.addEventListener("click",()=>{
+      choices.forEach(c=>c.classList.remove("selected"));
+      choice.classList.add("selected");
+      answers[index]=choice.dataset.value;
+      next.disabled=false;
+    });
+  });
+  next.addEventListener("click",()=>{
+    if(index<questions.length-1) showStep(index+1);
+    else calculateResult();
+  });
+  if(back) back.addEventListener("click",()=>showStep(index-1));
+});
+
+function calculateResult(){
+  const [contentType,audience,goal,appeal,explanation]=answers;
+  const scores={reel:0,feed:0,carousel:0,story:0};
+
+  if(audience==="new"){scores.reel+=3;scores.feed+=2;scores.carousel+=1}
+  if(audience==="follower"){scores.story+=2;scores.feed+=2;scores.carousel+=1}
+  if(audience==="visitor"){scores.carousel+=2;scores.feed+=2;scores.story+=1}
+
+  if(goal==="awareness"){scores.reel+=3;scores.feed+=1}
+  if(goal==="detail"){scores.carousel+=3;scores.feed+=2}
+  if(goal==="action"){scores.story+=2;scores.feed+=2;scores.carousel+=1}
+
+  if(contentType==="new_product"){scores.reel+=1;scores.feed+=2;scores.carousel+=2}
+  if(contentType==="campaign"){scores.story+=3;scores.feed+=2;scores.carousel+=1}
+  if(contentType==="restock"){scores.story+=4;scores.feed+=1}
+  if(contentType==="event"){scores.story+=3;scores.feed+=2;scores.reel+=1}
+  if(contentType==="brand"){scores.reel+=4;scores.feed+=1}
+
+  if(appeal==="style"){scores.reel+=3;scores.feed+=2}
+  if(appeal==="detail"){scores.carousel+=3;scores.feed+=1}
+  if(appeal==="urgency"){scores.story+=4;scores.feed+=1}
+  if(appeal==="benefit"){scores.story+=3;scores.feed+=2;scores.carousel+=1}
+  if(appeal==="single"){scores.feed+=3;scores.story+=1}
+
+  if(explanation==="low"){scores.reel+=2;scores.story+=1;scores.feed+=1}
+  if(explanation==="medium"){scores.feed+=2;scores.carousel+=1;scores.reel+=1}
+  if(explanation==="high"){scores.carousel+=3;scores.feed+=1}
+
+  const labels={reel:"リール",feed:"フィード",carousel:"カルーセル",story:"ストーリーズ"};
+  const ranked=Object.entries(scores).sort((a,b)=>b[1]-a[1]);
+  const primaryKey=ranked[0][0], secondaryKey=ranked[1][0];
+
+  document.getElementById("primaryResult").textContent=labels[primaryKey];
+  document.getElementById("secondaryResult").textContent=`補助候補：${labels[secondaryKey]}`;
+
+  const reasons={
+    reel:"新しい人の目を止めやすく、ブランドや商品の雰囲気を短時間で伝えやすいためです。",
+    feed:"強い写真と説明文を組み合わせ、商品や企画を落ち着いて見てもらいやすいためです。",
+    carousel:"商品の特徴やキャンペーン条件を順番に見せ、内容を理解してもらいやすいためです。",
+    story:"期間限定、再入荷、キャンペーン、イベントなどを短く伝え、すぐ行動へ誘導しやすいためです。"
+  };
+  document.getElementById("reasonText").textContent=reasons[primaryKey];
+
+  const campaign = contentType==="campaign" || contentType==="event" || contentType==="restock";
+
+  const materials={
+    reel: campaign ? `
+      <ul>
+        <li>9:16の縦動画、10〜15秒程度</li>
+        <li>最初に企画名や開催内容を大きく表示</li>
+        <li>対象商品・特典・雰囲気をテンポよく見せる</li>
+        <li>最後に期間・場所・リンク先を表示</li>
+      </ul>` : `
+      <ul>
+        <li>9:16の縦動画、10〜20秒程度</li>
+        <li>最初の2秒で商品か着用姿を見せる</li>
+        <li>全身 → 動き → ディテール → 商品名の順</li>
+      </ul>`,
+    feed: campaign ? `
+      <ul>
+        <li>4:5または1:1のメイン画像</li>
+        <li>企画名・期間・主な特典を一目で分かるようにする</li>
+        <li>本文で対象条件や注意事項を補足</li>
+      </ul>` : `
+      <ul>
+        <li>4:5または1:1の強い写真</li>
+        <li>着用全身か商品単体を主役にする</li>
+        <li>本文で特徴と商品ページへの導線を補う</li>
+      </ul>`,
+    carousel: campaign ? `
+      <ul>
+        <li>4:5または1:1の画像を4〜7枚</li>
+        <li>1枚目：企画名と最大のメリット</li>
+        <li>2枚目：対象商品や参加条件</li>
+        <li>3〜5枚目：特典・詳細・注意事項</li>
+        <li>最後：期間・場所・申込先</li>
+      </ul>` : `
+      <ul>
+        <li>4:5または1:1の画像を5〜8枚</li>
+        <li>1枚目：最も格好いい着用写真</li>
+        <li>2枚目：商品全体</li>
+        <li>3〜6枚目：生地・縫製・ディテール</li>
+        <li>最後：商品名、価格、購入導線</li>
+      </ul>`,
+    story: campaign ? `
+      <ul>
+        <li>9:16の縦長画像または短い動画</li>
+        <li>1画面1メッセージ</li>
+        <li>企画名・特典・期間を大きく表示</li>
+        <li>リンク、店舗、申込先を明確にする</li>
+      </ul>` : `
+      <ul>
+        <li>9:16の縦長画像または短い動画</li>
+        <li>「本日発売」「再入荷」などを大きく表示</li>
+        <li>商品ページへの誘導を明確にする</li>
+      </ul>`
+  };
+  document.getElementById("materialText").innerHTML=materials[primaryKey];
+
+  const orders={
+    reel: campaign ? "<p>企画名 → 最大のメリット → 対象・内容 → 期間・行動先</p>" :
+                     "<p>格好よさ → 何の商品か → 特徴 → 商品ページ</p>",
+    feed: campaign ? "<p>企画名 → お得さ・内容 → 条件 → 期間・リンク先</p>" :
+                     "<p>強い写真 → 商品名 → 主な特徴 → 商品ページ</p>",
+    carousel: campaign ? "<p>企画の概要 → 対象 → 特典 → 条件 → 期間・申込先</p>" :
+                         "<p>着用イメージ → 商品全体 → 細部 → 特徴 → 商品ページ</p>",
+    story: campaign ? "<p>企画名 → 今だけの理由 → 特典 → 期間・リンク先</p>" :
+                      "<p>発売・再入荷情報 → 商品名 → 今見る理由 → 商品ページ</p>"
+  };
+  document.getElementById("messageOrder").innerHTML=orders[primaryKey];
+
+  const audienceText={new:"新規の人",follower:"フォロワー・既存客",visitor:"サイト訪問者・未購入者"};
+  const goalText={awareness:"まず知ってほしい",detail:"詳しく見てほしい",action:"購入・来店・申込みをしてほしい"};
+  const contentText={
+    new_product:"新商品・定番商品",campaign:"セール・キャンペーン",
+    restock:"再入荷・予約開始・発売告知",event:"店舗イベント・展示会・フェア",
+    brand:"ブランド・店の紹介"
+  };
+  const appealText={
+    style:"格好よさ・世界観",detail:"詳しい内容",urgency:"期間・限定・今だけ",
+    benefit:"お得さ・参加メリット",single:"一枚で伝わる強い見た目"
+  };
+  const explanationText={low:"一瞬で伝わる",medium:"少し説明が必要",high:"かなり説明が必要"};
+
+  document.getElementById("answerSummary").innerHTML=
+    `<strong>今回の回答：</strong>${audienceText[audience]} ／ ${goalText[goal]} ／
+     ${contentText[contentType]} ／ ${appealText[appeal]} ／ ${explanationText[explanation]}`;
+
+  questions.forEach(q=>q.classList.remove("active"));
+  result.classList.add("active");
+  document.querySelector(".progress-wrap").style.display="none";
+}
+
+document.getElementById("resetButton").addEventListener("click",()=>{
+  answers.fill(null);
+  document.querySelectorAll(".choice").forEach(c=>c.classList.remove("selected"));
+  document.querySelectorAll(".next").forEach(b=>b.disabled=true);
+  showStep(0);
+});
+updateProgress();
+</script>
+</body>
+</html>
